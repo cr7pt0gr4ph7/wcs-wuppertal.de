@@ -1,5 +1,9 @@
 # WCS Wuppertal
 
+## Continuous events
+
+Set `continuous: true` on an event to display its weekday and start time instead of a calendar date. Its required `date` provides the weekday and time, and `duration` describes one session. Continuous event listings stay visible until an explicitly specified `endDate` has passed; without one, they remain visible indefinitely. Calendar entries are always displayed regardless of date.
+
 ## 🧞 Commands
 
 All commands are run from the root of the project, from a terminal:

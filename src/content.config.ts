@@ -60,6 +60,7 @@ const eventBaseSchemaStructure = {
     date: z.date().transform((date) => Temporal.Instant.from(date.toISOString()).toZonedDateTimeISO("UTC").toPlainDateTime().toZonedDateTime("Europe/Berlin")),
     dates: z.array(z.date().transform((date) => Temporal.Instant.from(date.toISOString()).toZonedDateTimeISO("UTC").toPlainDateTime().toZonedDateTime("Europe/Berlin"))).optional(),
     endDate: z.date().transform((date) => Temporal.Instant.from(date.toISOString()).toZonedDateTimeISO("UTC").toPlainDateTime().toZonedDateTime("Europe/Berlin")).optional(),
+    continuous: z.boolean().optional(),
     duration: z.string().time().transform((str) => Temporal.PlainTime.from(str).since(new (Temporal.PlainTime)())),
     location: z.string(),
     address: z.object({
@@ -91,9 +92,9 @@ const eventBaseSchemaStructure = {
     hide: z.boolean().optional(),
 };
 
-const transformEndDate = <T extends { date?: Temporal.ZonedDateTime, duration?: Temporal.Duration }>(arg: T) => {
+const transformEndDate = <T extends { date?: Temporal.ZonedDateTime, duration?: Temporal.Duration, continuous?: boolean }>(arg: T) => {
     return {
-        endDate: (arg.date && arg.duration ? arg.date.add(arg.duration) : undefined) as T["date"],
+        endDate: (!arg.continuous && arg.date && arg.duration ? arg.date.add(arg.duration) : undefined) as T["date"],
         ...arg,
     };
 };

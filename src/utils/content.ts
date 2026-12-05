@@ -10,7 +10,7 @@ interface EventFilter {
 }
 
 export async function getCalendarEntries({ types: typesToFilter, tags: tagsToFilter, since }: EventFilter) {
-    const filter: (<C extends "calendar" | "events">(entry: CollectionEntry<C>) => unknown) = ({ collection, data: { type, tags, date, dates, endDate } }) => {
+    const matchesTypeAndTags: (<C extends "calendar" | "events">(entry: CollectionEntry<C>) => boolean) = ({ data: { type, tags } }) => {
         return (
             (
                 (typesToFilter === undefined) ||
@@ -20,27 +20,32 @@ export async function getCalendarEntries({ types: typesToFilter, tags: tagsToFil
                 (tagsToFilter === undefined) ||
                 (tagsToFilter.some((g) => g.every((t) => tags !== undefined && tags.indexOf(t) != -1)))
             )
-            && (
-                (collection === "calendar") ||
-                (since === undefined) ||
-                (endDate && Temporal.ZonedDateTime.compare(endDate, since) >= 0) ||
-                (dates?.some((d) => Temporal.ZonedDateTime.compare(d, since) >= 0)) ||
-                (date && Temporal.ZonedDateTime.compare(date, since) >= 0)
-            )
         );
     };
 
-    const calendarEntries = await getCollection("calendar", filter);
-    const eventEntries = (await getCollection("events", filter)).flatMap(e => {
-        const entries = [{
+    const now = Temporal.Now.zonedDateTimeISO();
+    const isInRange = ({ continuous, date, dates, endDate }: InferEntrySchema<"events">) => {
+        if (since === undefined) return true;
+        if (continuous) return !endDate || Temporal.ZonedDateTime.compare(endDate, now) >= 0;
+        return (
+            (endDate !== undefined && Temporal.ZonedDateTime.compare(endDate, since) >= 0) ||
+            (dates?.some((d) => Temporal.ZonedDateTime.compare(d, since) >= 0) ?? false) ||
+            Temporal.ZonedDateTime.compare(date, since) >= 0
+        );
+    };
+
+    const calendarEntries = await getCollection("calendar", matchesTypeAndTags);
+    const eventEntries = (await getCollection("events", matchesTypeAndTags)).flatMap(e => {
+        const parentInRange = isInRange(e.data);
+        const entries = parentInRange ? [{
             ...e,
             data: {
                 ...e.data,
                 url: e.data.url ?? `/events/${e.id}/`,
             }
-        }];
+        }] : [];
         if (e.data.additional_events) {
-            entries.push(...e.data.additional_events.map(e2 => {
+            entries.push(...e.data.additional_events.filter(e2 => e2.continuous ? isInRange(e2) : parentInRange).map(e2 => {
                 return {
                     ...e,
                     data: {

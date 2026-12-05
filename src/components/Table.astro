@@ -48,6 +48,12 @@ const myWeekdayFormatOpts: Intl.DateTimeFormatOptions = {
   weekday: "long",
 };
 
+const myShortWeekdayTimeFormatOpts: Intl.DateTimeFormatOptions = {
+  weekday: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+};
+
 const myTimeFormatOpts: Intl.DateTimeFormatOptions = {
   hour: "2-digit",
   minute: "2-digit",
@@ -144,6 +150,7 @@ interface BaseRowData {
   date: Temporal.ZonedDateTime;
   endDate?: Temporal.ZonedDateTime;
   dates?: Temporal.ZonedDateTime[];
+  continuous?: boolean;
   location: string;
   url?: string;
   links?: {
@@ -226,7 +233,12 @@ type Columns = Record<string, { format: (entry: RowData) => any }>;
       },
       dates: {
         format: (entry: RowData) =>
-          entry.single_date ? (
+          entry.continuous ? (
+            <div class="td dates">
+              {entry.date.toLocaleString("de-DE", myShortWeekdayTimeFormatOpts)}
+              {" Uhr"}
+            </div>
+          ) : entry.single_date ? (
             <div class="td dates">
               {entry.dates
                 ? formatDates(entry.dates)
